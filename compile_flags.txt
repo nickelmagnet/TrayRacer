@@ -1,0 +1,14 @@
+-xc++
+-std=c++20
+-Icore
+-Iapp/TrayRacer
+-isystem
+vendor/imgui
+-isystem
+vendor/imgui/backends
+-isystem
+vendor/glfw/include
+-isystem
+vendor/glm
+-isystem
+vendor/stb_image

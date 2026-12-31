@@ -7,40 +7,39 @@ BUILD := build
 
 CONFIG ?= Debug
 
+# parallel builds by default
+MAKEFLAGS += -j$(shell nproc)
+
 TARGET := $(BIN)/$(CONFIG)/TrayRacer
 GLFW_LIB := $(BIN)/$(CONFIG)/lib/libglfw.a
 
-CPPFLAGS := \
-	-Icore \
-	-Iapp/TrayRacer \
-	-isystem vendor/imgui \
-	-isystem vendor/imgui/backends \
-	-isystem vendor/glfw/include \
-	-isystem vendor/glm \
-	-isystem vendor/stb_image
+# Single source of truth for include paths + C++ standard: compile_flags.txt
+# (clangd reads the same file). Edit flags there, not here.
+FLAGS_FILE := compile_flags.txt
+ifeq ($(wildcard $(FLAGS_FILE)),)
+    $(error $(FLAGS_FILE) not found)
+endif
+SHARED_FLAGS := $(shell cat $(FLAGS_FILE))
+# -xc++ is clangd-only; -std=c++XX must not reach the C compiles
+CPPFLAGS := $(filter-out -xc++ -std=%,$(SHARED_FLAGS))
+CXXSTD   := $(filter -std=%,$(SHARED_FLAGS))
 
 ifeq ($(CONFIG),Debug)
-    CXXFLAGS := -std=c++17 -Wall -Wextra -MMD -MP -O0 -g 
+    CXXFLAGS := $(CXXSTD) -Wall -Wextra -MMD -MP -O0 -g
     CFLAGS   := -std=c11 -Wall -Wextra -MMD -MP -O0 -g -D_GLFW_X11 -D_GNU_SOURCE
 else ifeq ($(CONFIG),Release)
-    CXXFLAGS := -std=c++17 -Wall -Wextra -MMD -MP -O2
+    CXXFLAGS := $(CXXSTD) -Wall -Wextra -MMD -MP -O2
     CFLAGS   := -std=c11 -Wall -Wextra -MMD -MP -O2 -D_GLFW_X11 -D_GNU_SOURCE
+else
+    $(error CONFIG must be Debug or Release)
 endif
 
-LDLIBS := \
-	-lvulkan \
-	-lX11 \
-	-lXrandr \
-	-lXi \
-	-lXinerama \
-	-lXcursor \
-	-lXxf86vm \
-	-ldl \
-	-lpthread \
+LDLIBS := -lvulkan
 
 CPP_SRC := $(wildcard \
 	core/*.cpp \
 	core/Input/*.cpp \
+	core/ImGui/*.cpp \
 	app/*.cpp \
 	app/TrayRacer/*.cpp \
 	vendor/imgui/*.cpp)
@@ -66,7 +65,8 @@ $(GLFW_LIB): $(GLFW_OBJ)
 	@mkdir -p $(dir $@)
 	$(AR) rcs $@ $^
 
-$(BUILD)/$(CONFIG)/%.o: %.cpp
+# C++ objects rebuild when compile_flags.txt changes (e.g. the -std bump)
+$(BUILD)/$(CONFIG)/%.o: %.cpp $(FLAGS_FILE)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
@@ -82,7 +82,7 @@ debug:
 	@echo "Debug build succeeded."
 
 release:
-	@$(MAKE) -j$(nproc) CONFIG=Release all > release.log 2>&1 || (echo "Release build failed" && cat release.log && rm -f release.log && exit 1)
+	@$(MAKE) CONFIG=Release all > release.log 2>&1 || (echo "Release build failed" && cat release.log && rm -f release.log && exit 1)
 	@rm -f release.log
 	@echo "Release build succeeded."
 

@@ -17,7 +17,7 @@
 #include <iostream>
 
 // Emedded font
-#include "ImGui/Roboto-Regular.embed"
+#include "ImGui/JetBrainsMono.embed"
 
 extern bool g_ApplicationRunning;
 bool g_ApplicationRunning = true;
@@ -488,8 +488,8 @@ namespace Core {
 		// Load default font
 		ImFontConfig fontConfig;
 		fontConfig.FontDataOwnedByAtlas = false;
-		ImFont* robotoFont = io.Fonts->AddFontFromMemoryTTF((void*)g_RobotoRegular, sizeof(g_RobotoRegular), 20.0f, &fontConfig);
-		io.FontDefault = robotoFont;
+        ImFont* jetbrainsFont = io.Fonts->AddFontFromMemoryTTF((void*)g_JetBrainsMono, sizeof(g_JetBrainsMono), 20.0f, &fontConfig);
+        io.FontDefault = jetbrainsFont;
 
 
 	}

@@ -6,7 +6,6 @@
 
 #include <memory>
 
-using namespace TrayRacer;
 using namespace Core;
 
 class FirstLayer : public Core::Layer
